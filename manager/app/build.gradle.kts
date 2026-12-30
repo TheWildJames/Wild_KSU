@@ -24,6 +24,10 @@ apksign {
 android {
     namespace = "com.rifsxd.ksunext"
 
+    defaultConfig {
+        applicationId = "dev.wildkernels.wksu"
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
