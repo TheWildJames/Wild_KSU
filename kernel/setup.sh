@@ -4,14 +4,13 @@ set -eu
 GKI_ROOT=$(pwd)
 OWNER="TheWildJames"
 REPO="Wild_KSU"
-DEFAULT_BRANCH="wild"
 
 display_usage() {
     echo "Usage: $0 [--cleanup | <commit-or-tag>]"
     echo "  --cleanup:              Cleans up previous modifications made by the script."
     echo "  <commit-or-tag>:        Sets up or updates the KernelSU-Next to specified tag or commit."
     echo "  -h, --help:             Displays this usage information."
-    echo "  (no args):              Sets up or updates the KernelSU-Next environment to the $DEFAULT_BRANCH branch."
+    echo "  (no args):              Sets up or updates the KernelSU-Next environment to the latest tagged version."
 }
 
 initialize_variables() {
@@ -42,16 +41,18 @@ perform_cleanup() {
 # Sets up or update KernelSU-Next environment
 setup_kernelsu() {
     echo "[+] Setting up $REPO..."
-    test -d "$GKI_ROOT/$REPO" || git clone -b "$DEFAULT_BRANCH" "https://github.com/$OWNER/$REPO" && echo "[+] Repository cloned."
+    test -d "$GKI_ROOT/$REPO" || git clone "https://github.com/$OWNER/$REPO" && echo "[+] Repository cloned."
     cd "$GKI_ROOT/$REPO"
     git stash && echo "[-] Stashed current changes."
 
-    BRANCH="$DEFAULT_BRANCH"
-    git checkout "$BRANCH" && echo "[-] Switched to $BRANCH branch."
+    BRANCH="$(git rev-parse --abbrev-ref origin/HEAD | sed 's@^origin/@@')"
+    if [ "$(git status | grep -Po 'v\d+(\.\d+)*' | head -n1)" ]; then
+        git checkout $BRANCH && echo "[-] Switched to $BRANCH branch."
+    fi
 
     git pull && echo "[+] Repository updated."
     if [ -z "${1-}" ]; then
-        git checkout "$DEFAULT_BRANCH" && echo "[-] Checked out $DEFAULT_BRANCH branch."
+        git checkout "$(git describe --abbrev=0 --tags)" && echo "[-] Checked out latest tag."
     else
         git checkout "$1" && echo "[-] Checked out $1." || echo "[-] Checkout default branch"
     fi
