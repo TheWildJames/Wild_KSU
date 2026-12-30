@@ -383,6 +383,7 @@
     <string name="contributor_frontend_maintainer">Frontend Maintainer</string>
     <string name="contributor_backend_maintainer">Backend Maintainer</string>
     <string name="contributor_legacy_maintainer">Legacy Maintainer</string>
+    <string name="contributor_wild_ksu_maintainer">Wild KSU Maintainer</string>
     <string name="metamodule_load_failed">Failed to load module list</string>
     <string name="unknown_error">Unknown error</string>
     <string name="repo_no_modules">No modules found across all repositories</string>

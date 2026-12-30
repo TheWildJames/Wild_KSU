@@ -1229,6 +1229,13 @@ fun ContributorsCard(shape: Shape = MaterialTheme.shapes.extraLarge) {
             githubUrl = "https://github.com/maxsteeel",
             role = stringResource(R.string.contributor_legacy_maintainer),
             donationUrl = "https://github.com/sponsors/maxsteeel"
+        ),
+        Contributor(
+            login = "TheWildJames",
+            name = "James",
+            githubUrl = "https://github.com/TheWildJames",
+            role = stringResource(R.string.contributor_wild_ksu_maintainer),
+            donationUrl = "https://github.com/TheWildJames"
         )
     )
 
