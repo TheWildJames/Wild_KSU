@@ -722,12 +722,12 @@ private fun StatusCard(
     moduleUpdateCount: Int = 0,
     ksuVersionTagParam: String? = null,
     shape: Shape = MaterialTheme.shapes.extraLarge,
-    onClickInstall: () -> Unit = {},
     debugForceSucompat: Boolean = false,
     debugForceJailbreak: Boolean = false,
     debugForceCustomLkm: Boolean = false,
     debugForceNotInstalled: Boolean = false,
-    debugForceFailureTip: Boolean = false
+    debugForceFailureTip: Boolean = false,
+    onClickInstall: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val effectiveKsuVersion = if (debugForceNotInstalled || debugForceFailureTip) null else ksuVersionParam
