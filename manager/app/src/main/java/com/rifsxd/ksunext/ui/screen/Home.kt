@@ -108,6 +108,17 @@ fun HomeScreen(navigator: DestinationsNavigator) {
     val context = LocalContext.current
     val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     val developerOptionsEnabled = prefs.getBoolean("enable_developer_options", false)
+    val debugKernelInstall = prefs.getBoolean("debug_home_kernel_install", false)
+    val debugKernelGki = prefs.getBoolean("debug_home_kernel_gki", false)
+    val debugManagerUpdate = prefs.getBoolean("debug_home_manager_update", false)
+    val debugLkmUpdate = prefs.getBoolean("debug_home_lkm_update", false)
+    val debugGrantRoot = prefs.getBoolean("debug_home_grant_root", false)
+    val debugAppUpdate = prefs.getBoolean("debug_home_app_update", false)
+    val debugSucompat = prefs.getBoolean("debug_home_sucompat", false)
+    val debugJailbreak = prefs.getBoolean("debug_home_jailbreak", false)
+    val debugCustomLkm = prefs.getBoolean("debug_home_custom_lkm", false)
+    val debugNotInstalled = prefs.getBoolean("debug_home_not_installed", false)
+    val debugFailureTip = prefs.getBoolean("debug_home_failure_tip", false)
     
     // Get scroll state for bottom bar tracking
     val bottomBarScrollState = LocalScrollState.current
@@ -175,6 +186,11 @@ fun HomeScreen(navigator: DestinationsNavigator) {
                     kernelUAPIVersion,
                     lkmMode,
                     ksuVersionTagParam = ksuVersionTag,
+                    debugForceSucompat = debugSucompat,
+                    debugForceJailbreak = debugJailbreak,
+                    debugForceCustomLkm = debugCustomLkm,
+                    debugForceNotInstalled = debugNotInstalled,
+                    debugForceFailureTip = debugFailureTip,
                     shape = stackShape(isFirst = true, isLast = !fullFeatured)
                 ) {
                     navigator.navigate(InstallScreenDestination)
@@ -207,20 +223,26 @@ fun HomeScreen(navigator: DestinationsNavigator) {
             }
 
             val currentVersionCode = getManagerVersion(context).second
-            val requiresNewKernel = isManager && kernelUAPIVersion != null && managerUAPIVersion > kernelUAPIVersion
-            val requiresNewManager = isManager && kernelUAPIVersion != null && managerUAPIVersion < kernelUAPIVersion
+            val requiresNewKernel = debugKernelInstall || debugKernelGki || (isManager && kernelUAPIVersion != null && managerUAPIVersion > kernelUAPIVersion)
+            val requiresNewManager = debugManagerUpdate || (isManager && kernelUAPIVersion != null && managerUAPIVersion < kernelUAPIVersion)
 
             // Jailbreak mode runs on locked bootloaders, so flashing a boot image would brick the device.
             val canInstallKernelUpdate = lkmMode == true && !Natives.isLateLoadMode
 
             if (requiresNewKernel) {
+                val messageId = when {
+                    debugKernelGki && !debugKernelInstall -> R.string.require_kernel_version_gki
+                    debugKernelInstall -> R.string.require_kernel_version
+                    canInstallKernelUpdate -> R.string.require_kernel_version
+                    else -> R.string.require_kernel_version_gki
+                }
                 WarningCard(
                     stringResource(
-                        id = if (canInstallKernelUpdate) R.string.require_kernel_version else R.string.require_kernel_version_gki,
-                        kernelUAPIVersion!!,
+                        id = messageId,
+                        kernelUAPIVersion ?: 0,
                         managerUAPIVersion
                     ),
-                    onClick = if (canInstallKernelUpdate) {
+                    onClick = if (canInstallKernelUpdate || debugKernelInstall) {
                         { navigator.navigate(InstallScreenDestination) }
                     } else null
                 )
@@ -231,12 +253,12 @@ fun HomeScreen(navigator: DestinationsNavigator) {
                     stringResource(
                         id = R.string.require_manager_version,
                         managerUAPIVersion,
-                        kernelUAPIVersion!!
+                        kernelUAPIVersion ?: 0
                     )
                 )
             }
 
-            val showLkmUpdate = isManager && lkmMode == true && Natives.isLkmBundled && ksuVersion?.toLong() != currentVersionCode && !requiresNewKernel && !requiresNewManager
+            val showLkmUpdate = debugLkmUpdate || (isManager && lkmMode == true && Natives.isLkmBundled && ksuVersion?.toLong() != currentVersionCode && !requiresNewKernel && !requiresNewManager)
 
             if (showLkmUpdate) {
                 WarningCard(
@@ -246,7 +268,7 @@ fun HomeScreen(navigator: DestinationsNavigator) {
                 )
             }
 
-            if (ksuVersion != null && !rootAvailable()) {
+            if ((ksuVersion != null && !rootAvailable()) || debugGrantRoot) {
                 WarningCard(
                     stringResource(id = R.string.grant_root_failed),
                     onClick = {
@@ -258,8 +280,8 @@ fun HomeScreen(navigator: DestinationsNavigator) {
             val checkUpdate =
                 LocalContext.current.getSharedPreferences("settings", Context.MODE_PRIVATE)
                     .getBoolean("check_update", true)
-            if (checkUpdate) {
-                UpdateCard()
+            if (checkUpdate || debugAppUpdate) {
+                UpdateCard(forceShow = debugAppUpdate)
             }
 
             InfoCard(autoExpand = developerOptionsEnabled)
@@ -420,7 +442,7 @@ private fun ModuleCard(onClick: (() -> Unit)? = null) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun UpdateCard() {
+fun UpdateCard(forceShow: Boolean = false) {
     val context = LocalContext.current
     val latestVersionInfo = LatestVersionInfo()
     
@@ -433,17 +455,20 @@ fun UpdateCard() {
     }
 
     val currentVersionCode = getManagerVersion(context).second
-    val newVersionCode = newVersion.versionCode
-    val newVersionUrl = newVersion.downloadUrl
+    val visibleVersionCode = if (forceShow) maxOf(newVersion.versionCode.toLong(), currentVersionCode + 1) else newVersion.versionCode.toLong()
+    val newVersionCode = visibleVersionCode
+    val newVersionUrl = newVersion.downloadUrl.ifBlank {
+        if (forceShow) "https://github.com/TheWildJames/Wild_KSU/releases" else ""
+    }
     val changelog = newVersion.changelog
-    val newVersionTag = newVersion.versionTag
+    val newVersionTag = if (forceShow && newVersion.versionTag.isNullOrEmpty()) "v0.0.0" else newVersion.versionTag
 
     val uriHandler = LocalUriHandler.current
     val title = stringResource(id = R.string.module_changelog)
     val updateText = stringResource(id = R.string.module_update)
 
     AnimatedVisibility(
-        visible = newVersionCode > currentVersionCode,
+        visible = visibleVersionCode > currentVersionCode,
         enter = fadeIn() + expandVertically(),
         exit = shrinkVertically() + fadeOut()
     ) {
@@ -697,12 +722,19 @@ private fun StatusCard(
     moduleUpdateCount: Int = 0,
     ksuVersionTagParam: String? = null,
     shape: Shape = MaterialTheme.shapes.extraLarge,
-    onClickInstall: () -> Unit = {}
+    onClickInstall: () -> Unit = {},
+    debugForceSucompat: Boolean = false,
+    debugForceJailbreak: Boolean = false,
+    debugForceCustomLkm: Boolean = false,
+    debugForceNotInstalled: Boolean = false,
+    debugForceFailureTip: Boolean = false
 ) {
     val context = LocalContext.current
+    val effectiveKsuVersion = if (debugForceNotInstalled || debugForceFailureTip) null else ksuVersionParam
+    val isGki = if (debugForceFailureTip) false else kernelVersionParam.isGKI()
     val statusColor = when {
-        ksuVersionParam != null -> MaterialTheme.colorScheme.primaryContainer
-        kernelVersionParam.isGKI() -> MaterialTheme.colorScheme.secondaryContainer
+        effectiveKsuVersion != null -> MaterialTheme.colorScheme.primaryContainer
+        isGki -> MaterialTheme.colorScheme.secondaryContainer
         else -> MaterialTheme.colorScheme.errorContainer
     }
 
@@ -716,7 +748,7 @@ private fun StatusCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (ksuVersionParam == null) Modifier.clickable { onClickInstall() } else Modifier)
+                .then(if (effectiveKsuVersion == null) Modifier.clickable { onClickInstall() } else Modifier)
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -732,8 +764,8 @@ private fun StatusCard(
                     Box(modifier = Modifier.size(52.dp), contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = when {
-                                ksuVersionParam != null -> Icons.Filled.Mood
-                                kernelVersionParam.isGKI() -> Icons.Filled.AutoFixHigh
+                                effectiveKsuVersion != null -> Icons.Filled.Mood
+                                isGki -> Icons.Filled.AutoFixHigh
                                 else -> Icons.Filled.MoodBad
                             },
                             contentDescription = null,
@@ -744,20 +776,20 @@ private fun StatusCard(
                 Text(
                     text = stringResource(
                         when {
-                            ksuVersionParam != null -> R.string.home_working
-                            kernelVersionParam.isGKI() -> R.string.home_not_installed
+                            effectiveKsuVersion != null -> R.string.home_working
+                            isGki -> R.string.home_not_installed
                             else -> R.string.home_failure
                         }
                     ),
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f)
                 )
-                if (ksuVersionParam == null) {
+                if (effectiveKsuVersion == null) {
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
                 }
             }
             when {
-                ksuVersionParam != null -> {
+                effectiveKsuVersion != null -> {
                     val workingMode = if (lkmModeParam == true || lkmModeParam == false) {
                         val mode = if (lkmModeParam == true) "LKM" else "BUILT-IN"
                         "$mode (" + kernelVersionParam.getKernelType() + ")"
@@ -791,7 +823,7 @@ private fun StatusCard(
                                     containerColor = MaterialTheme.colorScheme.secondaryContainer
                                 )
                             )
-                            if (isSuCompatDisabled()) {
+                            if (isSuCompatDisabled() || debugForceSucompat) {
                                 LabelItem(
                                     icon = {
                                         Icon(
@@ -813,7 +845,7 @@ private fun StatusCard(
                                     )
                                 )
                             }
-                            if (Natives.isLateLoadMode) {
+                            if (Natives.isLateLoadMode || debugForceJailbreak) {
                                 LabelItem(
                                     icon = {
                                         Icon(
@@ -853,7 +885,7 @@ private fun StatusCard(
                                 text = versionText,
                                 style = MaterialTheme.typography.bodyMedium
                             )
-                            if (lkmModeParam == true && !Natives.isLkmBundled) {
+                            if ((lkmModeParam == true && !Natives.isLkmBundled) || debugForceCustomLkm) {
                                 Surface(
                                     color = MaterialTheme.colorScheme.tertiaryContainer,
                                     shape = MaterialTheme.shapes.small
@@ -870,7 +902,7 @@ private fun StatusCard(
                     }
                 }
 
-                kernelVersionParam.isGKI() -> {
+                isGki -> {
                     Text(
                         text = stringResource(R.string.home_click_to_install),
                         style = MaterialTheme.typography.bodyMedium

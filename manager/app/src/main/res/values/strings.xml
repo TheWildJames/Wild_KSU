@@ -393,4 +393,27 @@
     <string name="module_unknown">Unknown Module</string>
     <string name="template_example_title">Example</string>
     <string name="template_example_description">This is an example template</string>
+    <string name="developer_home_debug_section">Home screen warning previews</string>
+    <string name="debug_force_kernel_update">Force kernel update warning</string>
+    <string name="debug_force_kernel_update_summary">Show the installable kernel-too-old warning on Home.</string>
+    <string name="debug_force_kernel_update_gki">Force kernel update required warning</string>
+    <string name="debug_force_kernel_update_gki_summary">Show the Kernel update required warning on Home.</string>
+    <string name="debug_force_manager_update">Force manager update warning</string>
+    <string name="debug_force_manager_update_summary">Show the manager-too-old warning on Home.</string>
+    <string name="debug_force_lkm_update">Force bundled LKM update card</string>
+    <string name="debug_force_lkm_update_summary">Show the newer bundled LKM available card on Home.</string>
+    <string name="debug_force_grant_root">Force root failure warning</string>
+    <string name="debug_force_grant_root_summary">Show the Failed to grant root warning on Home.</string>
+    <string name="debug_force_app_update">Force app update card</string>
+    <string name="debug_force_app_update_summary">Show the new version available card on Home.</string>
+    <string name="debug_force_sucompat">Force SUCOMPAT DISABLED badge</string>
+    <string name="debug_force_sucompat_summary">Show the SUCOMPAT DISABLED badge on Home.</string>
+    <string name="debug_force_jailbreak">Force Jailbreak mode badge</string>
+    <string name="debug_force_jailbreak_summary">Show the Jailbreak mode badge on Home.</string>
+    <string name="debug_force_custom_lkm">Force Custom LKM badge</string>
+    <string name="debug_force_custom_lkm_summary">Show the Custom LKM badge on Home.</string>
+    <string name="debug_force_not_installed">Force Not installed status</string>
+    <string name="debug_force_not_installed_summary">Show the Not installed and Click to install status card on Home.</string>
+    <string name="debug_force_failure_tip">Force non-GKI unsupported status</string>
+    <string name="debug_force_failure_tip_summary">Show the non-GKI kernel unsupported status card on Home.</string>
 </resources>
